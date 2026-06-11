@@ -1,0 +1,9 @@
+streamlit>=1.35
+yfinance>=0.2.40
+fredapi>=0.5.1
+pandas>=2.2
+plotly>=5.22
+apscheduler>=3.10
+pytest>=8.0
+pytest-mock>=3.14
+python-dotenv>=1.0
