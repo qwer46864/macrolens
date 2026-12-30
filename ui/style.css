@@ -1,0 +1,43 @@
+[data-testid="stHeader"] {display:none}
+[data-testid="stMainBlockContainer"] {max-width:1240px;padding:1.4rem 2.4rem 4rem}
+[data-testid="stVerticalBlock"] {gap:.8rem}
+[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stLayoutWrapper"] {border-color:#dce4e9}
+[data-testid="stExpander"] details, [class*="st-key-panel"] {background:#fff}
+[data-testid="stExpander"] summary p {font-size:14px;font-weight:570}
+[data-testid="stButton"] button {background:white;border-color:#dae3e8;min-height:38px}
+[data-testid="stButton"] button p {font-size:14px}
+[data-testid="stButton"] button:hover {background:#eef9f7}
+h1,h2,h3 {letter-spacing:-.03em}
+h3 {font-size:1.14rem!important;padding:0!important}
+.ml {font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+.brand {display:flex;align-items:center;gap:12px;font-size:24px;font-weight:710;letter-spacing:-1px}
+.brand .logo {display:flex;align-items:flex-end;justify-content:center;gap:3px;background:#08776b;width:37px;height:37px;border-radius:11px;padding-bottom:9px}
+.logo i {background:#fff;border-radius:2px;width:4px}
+.brand small {border-left:1px solid #d0d9df;padding-left:14px;font-weight:500;font-size:14px;color:#576e7e;letter-spacing:1px}
+.hero {display:grid;grid-template-columns: 36% 1fr;gap:16px;margin:4px 0 2px}
+.score,.drivers {border-radius:17px;padding:23px 26px}
+.score {background:#102f40;color:white;display:flex;flex-direction:column;justify-content:space-between}
+.drivers {background:#fff;border:1px solid #dde6eb}
+.kicker {font-size:13px;letter-spacing:.45px;color:#bcd3dc}
+.big {font-size:54px;font-weight:620;line-height:1.26;letter-spacing:-2px;margin:7px 0 10px}
+.big small {font-size:17px;letter-spacing:0;margin-left:7px;color:#a6c4d0;font-weight:430}
+.meta {display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:13px;color:#667988}
+.score .meta {color:#c8dce3}
+.score b {color:#8be8ce}
+.meter {height:5px;margin:9px 0 0;border-radius:4px;background:#355563;overflow:hidden}
+.meter div {height:100%;background:#7edec2}
+.drivers strong {font-size:17px;color:#143345}
+.drivers .row {display:grid;grid-template-columns:100px 1fr 64px;align-items:center;font-size:13px;gap:8px;margin-top:8px}
+.drivers .row b {text-align:right;font-weight:580}
+.bar {height:9px;border-radius:3px;background:#f2f5f7;position:relative}
+.bar i {height:100%;position:absolute;border-radius:3px}
+.bar:after {content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#abbfc9}
+.side-title {font-size:17px;color:#153549;font-weight:650;margin:0 0 6px}
+.note {font-size:13px;color:#657e8e;line-height:1.65}
+@media(max-width:760px){[data-testid="stMainBlockContainer"]{padding:1rem}.hero{grid-template-columns:1fr}.score,.drivers{padding:16px}.brand small{font-size:12px}.drivers .row{grid-template-columns:84px 1fr 56px}}
+
+.takeaway {color:#234455;font-size:14px;line-height:1.7}
+.takeaway b {color:#08776b;margin-right:15px}
+[data-testid="stDownloadButton"] button {border-color:#c7dbd9;color:#056b61;background:#f6fbfa}
+[data-testid="stDownloadButton"] button p {font-size:13px}
+@media(max-width:760px){.drivers .meta {flex-wrap:wrap;gap:4px}.big {font-size:42px}.score .meta {flex-wrap:wrap;gap:6px}}

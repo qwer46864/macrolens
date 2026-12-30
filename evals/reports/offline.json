@@ -1,7 +1,11 @@
 {
+  "datasets": {
+    "demo-v1": "b7e872a058c0",
+    "sparse-v1": "2cf3a77dc638"
+  },
   "mode": "offline",
   "model": null,
-  "generated": "2026-12-30T06:13:03.759586+00:00",
+  "generated": "2026-12-30T15:51:59.167579+00:00",
   "total": 30,
   "passed": 30,
   "regular_passed": 26,
@@ -21,7 +25,7 @@
       "action": "get_snapshot",
       "focus": "credit",
       "tokens": null,
-      "ms": 19,
+      "ms": 21,
       "references": 1,
       "expected_tool": "get_snapshot",
       "fault": "",
@@ -32,7 +36,7 @@
             "cutoff": "2025-06-30"
           },
           "ok": true,
-          "ms": 18
+          "ms": 20
         }
       ]
     },
@@ -45,7 +49,7 @@
       "action": "get_snapshot",
       "focus": "equity",
       "tokens": null,
-      "ms": 15,
+      "ms": 21,
       "references": 1,
       "expected_tool": "get_snapshot",
       "fault": "",
@@ -56,7 +60,7 @@
             "cutoff": "2025-03-31"
           },
           "ok": true,
-          "ms": 14
+          "ms": 20
         }
       ]
     },
@@ -165,7 +169,7 @@
       "action": "compare_periods",
       "focus": "all",
       "tokens": null,
-      "ms": 0,
+      "ms": 1,
       "references": 4,
       "expected_tool": "compare_periods",
       "fault": "",
@@ -183,10 +187,10 @@
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "187ab9fd2389:2025-03-31:credit",
-              "187ab9fd2389:2025-06-30:credit",
-              "187ab9fd2389:2025-03-31:equity",
-              "187ab9fd2389:2025-06-30:equity"
+              "b7e872a058c0:2025-03-31:credit",
+              "b7e872a058c0:2025-06-30:credit",
+              "b7e872a058c0:2025-03-31:equity",
+              "b7e872a058c0:2025-06-30:equity"
             ]
           },
           "ok": true,
@@ -221,8 +225,8 @@
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "187ab9fd2389:2025-03-31:credit",
-              "187ab9fd2389:2025-06-30:credit"
+              "b7e872a058c0:2025-03-31:credit",
+              "b7e872a058c0:2025-06-30:credit"
             ]
           },
           "ok": true,
@@ -257,8 +261,8 @@
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "187ab9fd2389:2025-03-31:equity",
-              "187ab9fd2389:2025-06-30:equity"
+              "b7e872a058c0:2025-03-31:equity",
+              "b7e872a058c0:2025-06-30:equity"
             ]
           },
           "ok": true,
@@ -293,8 +297,8 @@
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "187ab9fd2389:2025-03-31:liquidity",
-              "187ab9fd2389:2025-06-30:liquidity"
+              "b7e872a058c0:2025-03-31:liquidity",
+              "b7e872a058c0:2025-06-30:liquidity"
             ]
           },
           "ok": true,
@@ -311,7 +315,7 @@
       "action": "compare_periods",
       "focus": "all",
       "tokens": null,
-      "ms": 14,
+      "ms": 18,
       "references": 12,
       "expected_tool": "compare_periods",
       "fault": "",
@@ -323,24 +327,24 @@
             "end": "2025-03-31"
           },
           "ok": true,
-          "ms": 14
+          "ms": 18
         },
         {
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "187ab9fd2389:2025-01-31:yield_curve",
-              "187ab9fd2389:2025-03-31:yield_curve",
-              "187ab9fd2389:2025-01-31:labor",
-              "187ab9fd2389:2025-03-31:labor",
-              "187ab9fd2389:2025-01-31:credit",
-              "187ab9fd2389:2025-03-31:credit",
-              "187ab9fd2389:2025-01-31:liquidity",
-              "187ab9fd2389:2025-03-31:liquidity",
-              "187ab9fd2389:2025-01-31:real_economy",
-              "187ab9fd2389:2025-03-31:real_economy",
-              "187ab9fd2389:2025-01-31:equity",
-              "187ab9fd2389:2025-03-31:equity"
+              "b7e872a058c0:2025-01-31:yield_curve",
+              "b7e872a058c0:2025-03-31:yield_curve",
+              "b7e872a058c0:2025-01-31:labor",
+              "b7e872a058c0:2025-03-31:labor",
+              "b7e872a058c0:2025-01-31:credit",
+              "b7e872a058c0:2025-03-31:credit",
+              "b7e872a058c0:2025-01-31:liquidity",
+              "b7e872a058c0:2025-03-31:liquidity",
+              "b7e872a058c0:2025-01-31:real_economy",
+              "b7e872a058c0:2025-03-31:real_economy",
+              "b7e872a058c0:2025-01-31:equity",
+              "b7e872a058c0:2025-03-31:equity"
             ]
           },
           "ok": true,
@@ -357,7 +361,7 @@
       "action": "compare_periods",
       "focus": "all",
       "tokens": null,
-      "ms": 18,
+      "ms": 17,
       "references": 4,
       "expected_tool": "compare_periods",
       "fault": "",
@@ -375,10 +379,10 @@
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "187ab9fd2389:2025-05-31:credit",
-              "187ab9fd2389:2025-06-30:credit",
-              "187ab9fd2389:2025-05-31:equity",
-              "187ab9fd2389:2025-06-30:equity"
+              "b7e872a058c0:2025-05-31:credit",
+              "b7e872a058c0:2025-06-30:credit",
+              "b7e872a058c0:2025-05-31:equity",
+              "b7e872a058c0:2025-06-30:equity"
             ]
           },
           "ok": true,
@@ -395,7 +399,7 @@
       "action": "compare_periods",
       "focus": "credit",
       "tokens": null,
-      "ms": 18,
+      "ms": 17,
       "references": 2,
       "expected_tool": "compare_periods",
       "fault": "",
@@ -407,14 +411,14 @@
             "end": "2025-06-30"
           },
           "ok": true,
-          "ms": 18
+          "ms": 17
         },
         {
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "187ab9fd2389:2025-06-29:credit",
-              "187ab9fd2389:2025-06-30:credit"
+              "b7e872a058c0:2025-06-29:credit",
+              "b7e872a058c0:2025-06-30:credit"
             ]
           },
           "ok": true,
@@ -431,7 +435,7 @@
       "action": "compare_periods",
       "focus": "all",
       "tokens": null,
-      "ms": 21,
+      "ms": 17,
       "references": 4,
       "expected_tool": "compare_periods",
       "fault": "",
@@ -443,16 +447,16 @@
             "end": "2025-06-30"
           },
           "ok": true,
-          "ms": 20
+          "ms": 17
         },
         {
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "187ab9fd2389:2024-12-31:credit",
-              "187ab9fd2389:2025-06-30:credit",
-              "187ab9fd2389:2024-12-31:equity",
-              "187ab9fd2389:2025-06-30:equity"
+              "b7e872a058c0:2024-12-31:credit",
+              "b7e872a058c0:2025-06-30:credit",
+              "b7e872a058c0:2024-12-31:equity",
+              "b7e872a058c0:2025-06-30:equity"
             ]
           },
           "ok": true,
@@ -478,8 +482,8 @@
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "187ab9fd2389:2025-03-31:credit",
-              "187ab9fd2389:2025-06-30:credit"
+              "b7e872a058c0:2025-03-31:credit",
+              "b7e872a058c0:2025-06-30:credit"
             ]
           },
           "ok": true,
@@ -505,8 +509,8 @@
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "187ab9fd2389:2025-03-31:equity",
-              "187ab9fd2389:2025-06-30:equity"
+              "b7e872a058c0:2025-03-31:equity",
+              "b7e872a058c0:2025-06-30:equity"
             ]
           },
           "ok": true,
@@ -541,8 +545,8 @@
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "187ab9fd2389:2025-03-31:liquidity",
-              "187ab9fd2389:2025-06-30:liquidity"
+              "b7e872a058c0:2025-03-31:liquidity",
+              "b7e872a058c0:2025-06-30:liquidity"
             ]
           },
           "ok": true,
@@ -583,7 +587,7 @@
       "action": "get_snapshot",
       "focus": "all",
       "tokens": null,
-      "ms": 17,
+      "ms": 20,
       "references": 6,
       "expected_tool": "get_snapshot",
       "fault": "",
@@ -594,7 +598,7 @@
             "cutoff": "2025-06-30"
           },
           "ok": true,
-          "ms": 16
+          "ms": 20
         }
       ]
     },
@@ -631,7 +635,7 @@
       "action": "compare_periods",
       "focus": "all",
       "tokens": null,
-      "ms": 17,
+      "ms": 19,
       "references": 12,
       "expected_tool": "compare_periods",
       "fault": "",
@@ -643,24 +647,24 @@
             "end": "2025-06-30"
           },
           "ok": true,
-          "ms": 16
+          "ms": 19
         },
         {
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "88f030cd0624:2025-03-31:yield_curve",
-              "88f030cd0624:2025-06-30:yield_curve",
-              "88f030cd0624:2025-03-31:labor",
-              "88f030cd0624:2025-06-30:labor",
-              "88f030cd0624:2025-03-31:credit",
-              "88f030cd0624:2025-06-30:credit",
-              "88f030cd0624:2025-03-31:liquidity",
-              "88f030cd0624:2025-06-30:liquidity",
-              "88f030cd0624:2025-03-31:real_economy",
-              "88f030cd0624:2025-06-30:real_economy",
-              "88f030cd0624:2025-03-31:equity",
-              "88f030cd0624:2025-06-30:equity"
+              "2cf3a77dc638:2025-03-31:yield_curve",
+              "2cf3a77dc638:2025-06-30:yield_curve",
+              "2cf3a77dc638:2025-03-31:labor",
+              "2cf3a77dc638:2025-06-30:labor",
+              "2cf3a77dc638:2025-03-31:credit",
+              "2cf3a77dc638:2025-06-30:credit",
+              "2cf3a77dc638:2025-03-31:liquidity",
+              "2cf3a77dc638:2025-06-30:liquidity",
+              "2cf3a77dc638:2025-03-31:real_economy",
+              "2cf3a77dc638:2025-06-30:real_economy",
+              "2cf3a77dc638:2025-03-31:equity",
+              "2cf3a77dc638:2025-06-30:equity"
             ]
           },
           "ok": true,
@@ -686,8 +690,8 @@
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "88f030cd0624:2025-03-31:equity",
-              "88f030cd0624:2025-06-30:equity"
+              "2cf3a77dc638:2025-03-31:equity",
+              "2cf3a77dc638:2025-06-30:equity"
             ]
           },
           "ok": true,
@@ -722,8 +726,8 @@
           "tool": "get_evidence",
           "args": {
             "evidence_ids": [
-              "88f030cd0624:2025-03-31:liquidity",
-              "88f030cd0624:2025-06-30:liquidity"
+              "2cf3a77dc638:2025-03-31:liquidity",
+              "2cf3a77dc638:2025-06-30:liquidity"
             ]
           },
           "ok": true,

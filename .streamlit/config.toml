@@ -1,0 +1,16 @@
+[browser]
+gatherUsageStats = false
+[server]
+address = "127.0.0.1"
+headless = true
+fileWatcherType = "none"
+[client]
+toolbarMode = "minimal"
+[theme]
+base = "light"
+primaryColor = "#08776B"
+textColor = "#162E40"
+backgroundColor = "#F5F7F9"
+secondaryBackgroundColor = "#FFFFFF"
+borderColor = "#DCE4E9"
+baseRadius = "0.6rem"

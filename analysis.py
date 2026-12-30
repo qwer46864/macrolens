@@ -1,7 +1,7 @@
 """Constrained tool routing. Only verified observations enter the final answer."""
 import asyncio
-from dataclasses import dataclass, field, replace
 from datetime import date
+from dataclasses import dataclass, field, replace
 import os
 import re
 from time import perf_counter
@@ -9,16 +9,22 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 import config
+from periods import resolve_dates, asks_for_prior_value
 from comparison import prior_months
+from demo import END as DEMO_END
 from signals import STATES, LEVELS
 from transport_mcp import connect
 
 LOCAL_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:4b-instruct-2507-q4_K_M")
-SUGGESTIONS = ["与三个月前相比，哪些指标拉高了评分？", "信用利差的数据从哪来的？",
-               "VIX 现在是多少？", "为什么 M2 变化了却没有贡献？"]
-ALIASES = {"credit": "信用|利差|高收益债", "equity": "VIX|波动率",
-           "liquidity": "M2|货币|流动性", "labor": "初请|失业金|劳动",
-           "real_economy": "制造业", "yield_curve": "收益率|倒挂|国债"}
+SUGGESTIONS = ["与三个月前相比，哪些指标拉高了评分？", "信用利差的数据从哪来的？", "VIX 现在是多少？", "为什么 M2 变化了却没有贡献？"]
+ALIASES = {
+    "credit": "信用|利差|高收益债",
+    "equity": "VIX|波动率",
+    "liquidity": "M2|货币|流动性",
+    "labor": "初请|失业金|劳动",
+    "real_economy": "制造业",
+    "yield_curve": "收益率|倒挂|国债",
+}
 REFUSAL = "仅支持六项宏观信号及其评分对比。评分不是衰退概率，不能预测市场或提供交易建议。历史比较按当前缓存版本回看，无法还原当时公布的版本。"
 
 
@@ -48,33 +54,14 @@ class Answer:
     elapsed_ms: int = 0
 
 
-def resolve_dates(question, ctx):
-    if re.search(r"\d{4}[年/.]|\d{4}-\d{1,2}(?![0-9-])", question):
-        raise ValueError("Use ISO dates")
-    dates = re.findall(r"\d{4}-\d{2}-\d{2}", question)
-    offset = re.search(r"(\d+|一|三|六|十二)个?月前", question)
-    if len(dates) > 2 or any(not 1900 <= date.fromisoformat(d).year <= 2200 for d in dates):
-        raise ValueError("请提供一到两个日期")
-    end = date.fromisoformat(dates[-1] if dates else ctx.end)
-    if len(dates) == 2:
-        start = date.fromisoformat(dates[0])
-    elif offset:
-        raw = offset[1]
-        months = int(raw) if raw.isdigit() else {"一":1, "三":3, "六":6, "十二":12}[raw]
-        if not 1 <= months <= 120:
-            raise ValueError("月数超出范围")
-        start = prior_months(end, months)
-    elif dates:
-        start = prior_months(end)
-    else:
-        start = date.fromisoformat(ctx.start)
-    if start >= end or end > date.today():
-        raise ValueError("日期范围无效")
-    return Context(str(start), str(end), ctx.focus)
+def mentioned(question):
+    # A treasury term spread and a credit spread are different series.
+    text = re.sub(r"(?:国债|美债|收益率|期限)利差", "收益率曲线", question)
+    return [k for k, pattern in ALIASES.items() if re.search(pattern, text, re.I)]
 
 
 def explicit_focus(question):
-    keys = [k for k, pattern in ALIASES.items() if re.search(pattern, question, re.I)]
+    keys = mentioned(question)
     if len(keys) > 1:
         return "all"
     return keys[0] if keys else None
@@ -82,34 +69,54 @@ def explicit_focus(question):
 
 def offline_plan(question, ctx):
     focus = explicit_focus(question)
-    if re.search("概率|预测|建议|买入|卖出|当时发布|当时公布|原始发布|明天", question):
+    supported = (
+        focus
+        or re.search("评分|总分|覆盖|快照|风险|信号|指标", question)
+        or re.search("它|该项|那项|出处|来源|依据|证据|阈值", question)
+    )
+    if not supported:
         action = "refuse"
     elif re.search("来源|哪来|证据|出处|依据|数据源|阈值", question):
         action = "get_evidence"
-    elif re.search("变化|对比|相比|比较|贡献|月前|拉高|拉低|涨|跌|增减|变了", question):
+    elif re.search("过去|最近|变化|对比|相比|比较|贡献|拉高|拉低|涨|跌|增减|变了|相差|变动|归因|比.*高|比.*低", question):
         action = "compare_periods"
-    elif focus or re.search("评分|覆盖|快照|风险|多少|状态", question):
-        action = "get_snapshot"
     else:
-        action = "refuse"
+        action = "get_snapshot"
     if not focus:
-        focus = ctx.focus if action == "get_evidence" or re.search("它|该项|那项|这个指标", question) else "all"
+        focus = (
+            ctx.focus if action == "get_evidence" or re.search("它|该项|那项|这个指标", question) else "all"
+        )
     return Plan(action=action, focus=focus)
 
 
 async def model_plan(question, ctx, mode):
     from agentscope.model import OpenAIChatModel
+
     local = mode == "ollama"
     if not local and not config.OPENAI_API_KEY:
         raise RuntimeError("No API key")
     model = OpenAIChatModel(
         model_name=LOCAL_MODEL if local else os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-        api_key="ollama" if local else config.OPENAI_API_KEY, stream=False,
-        client_kwargs={"timeout": 25, "max_retries": 0,
-                       "base_url": "http://127.0.0.1:11434/v1" if local else "https://api.openai.com/v1"},
-        generate_kwargs={"temperature": 0, "max_tokens": 100, "response_format": {
-            "type": "json_schema", "json_schema": {
-                "name": "ResearchPlan", "strict": True, "schema": Plan.model_json_schema()}}})
+        api_key="ollama" if local else config.OPENAI_API_KEY,
+        stream=False,
+        client_kwargs={
+            "timeout": 25,
+            "max_retries": 0,
+            "base_url": "http://127.0.0.1:11434/v1" if local else "https://api.openai.com/v1",
+        },
+        generate_kwargs={
+            "temperature": 0,
+            "max_tokens": 100,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "ResearchPlan",
+                    "strict": True,
+                    "schema": Plan.model_json_schema(),
+                },
+            },
+        },
+    )
     system = """你负责宏观仪表盘路由。只输出 action、focus 的 JSON，不输出答案。
 get_evidence 用于查证来源、依据、数据从哪来、阈值；compare_periods 用于变化、跨期对比、贡献；
 get_snapshot 用于单日读数、覆盖率、状态或风险评分；refuse 用于预测、交易、衰退概率、当时发布版本和无关请求。
@@ -124,11 +131,17 @@ focus 映射：信用利差 credit，VIX equity，M2 liquidity，初请失业金
 就业数字的出处？ {"action":"get_evidence","focus":"real_economy"}
 注意：问数值、状态用 get_snapshot，问差异用 compare_periods，只有明确查证据或者规则才用 get_evidence。"""
     try:
-        reply = await model([{"role":"system", "content": system},
-                             {"role":"user", "content": f"上一指标={ctx.focus}。问题={question}"}])
+        reply = await model(
+            [
+                {"role": "system", "content": system},
+                {"role": "user", "content": f"上一指标={ctx.focus}。问题={question}"},
+            ]
+        )
         text = next(b["text"] for b in reply.content if b["type"] == "text")
-        return Plan.model_validate_json(text), (reply.usage.input_tokens + reply.usage.output_tokens
-                                               if reply.usage else None)
+        return (
+            Plan.model_validate_json(text),
+            (reply.usage.input_tokens + reply.usage.output_tokens if reply.usage else None),
+        )
     finally:
         await model.client.close()
 
@@ -137,17 +150,19 @@ def observation(r):
     label = r["label"]
     if r["state"] != "ok":
         return f'{label} · {STATES[r["state"]]}（最后观测 {r["observed"] or "无"}）'
-    return (f'{label} {r["raw"]:,.2f} {r["unit"]} · {LEVELS[r["level"]]}'
-            f'（{r["source"]}，{r["observed"]}）')
+    return (
+        f'{label} {r["raw"]:,.2f} {r["unit"]} · {LEVELS[r["level"]]}'
+        f'（{r["source"]}，{r["observed"]}）'
+    )
 
 
-async def execute(answer, plan, call, data):
+async def execute(answer, plan, call, data, requested):
     ctx = answer.context
     if plan.action == "refuse":
         answer.text, answer.status = REFUSAL, "refused"
         return
     answer.context = replace(ctx, focus=plan.focus)
-    keys = list(config.SERIES) if plan.focus == "all" else [plan.focus]
+    keys = requested or (list(config.SERIES) if plan.focus == "all" else [plan.focus])
 
     async def invoke(name, **params):
         if len(answer.trace) >= 4:
@@ -167,12 +182,16 @@ async def execute(answer, plan, call, data):
     lines = []
     if plan.action == "get_snapshot":
         result = await invoke("get_snapshot", cutoff=ctx.end)
-        if plan.focus == "all":
+        if plan.focus == "all" and not requested:
             score = result["score"]
             value = f"评分 {score:.2f} 分" if score is not None else "覆盖不足，暂停评分"
             lines.append(f'{ctx.end} · {value} · 覆盖率 {result["coverage"]:.2%}')
         answer.records = [result["rows"][k] for k in keys]
-        lines.extend(observation(r) + " · " + r["detail"] for r in answer.records)
+        for record in answer.records:
+            description = observation(record)
+            if record["state"] == "ok" and record["key"] not in {"equity", "credit"}:
+                description += " · " + record["detail"]
+            lines.append(description)
     else:
         if plan.action == "compare_periods":
             diff = await invoke("compare_periods", start=ctx.start, end=ctx.end)
@@ -180,18 +199,19 @@ async def execute(answer, plan, call, data):
             if diff["delta"] is None:
                 lines.append("覆盖不足，暂停总分对比。仅列出单项观测。")
             else:
-                lines.append(f'评分从 {diff["before"]:.2f} 到 {diff["after"]:.2f} 分'
-                             f'（{diff["delta"]:+.2f} 分）。')
+                lines.append(
+                    f'评分从 {diff["before"]:.2f} 到 {diff["after"]:.2f} 分' f'（{diff["delta"]:+.2f} 分）。'
+                )
             if diff["excluded"]:
                 lines.append("排除项：" + "、".join(config.SERIES[k][1] for k in diff["excluded"]))
-            if plan.focus == "all" and diff["delta"] is not None:
+            if not requested and plan.focus == "all" and diff["delta"] is not None:
                 keys = [c["key"] for c in diff["changes"] if c["points"]] or keys
                 keys += [k for k in diff["excluded"] if k not in keys]
         ids = [data.rows(day)[k].id for k in keys for day in (ctx.start, ctx.end)]
         records = (await invoke("get_evidence", evidence_ids=ids))["records"]
         answer.records = records
         for a, b in zip(records[::2], records[1::2]):
-            line = f'{observation(a)} → {observation(b)}'
+            line = f"{observation(a)} → {observation(b)}"
             if plan.action == "get_evidence":
                 line += f' · {b["series"]} · {b["rule"]}'
             elif a["state"] == b["state"] == "ok":
@@ -209,11 +229,26 @@ async def execute(answer, plan, call, data):
 async def ask(data, question, context, mode="offline", *, transport=None, planner=None):
     t0 = perf_counter()
     answer = Answer(context, data.version, mode)
+    if mode not in {"offline", "ollama", "openai"} and planner is None:
+        raise ValueError("Unknown model provider")
+    if re.search("衰退概率|预测|建议|买入|卖出|当时发布|当时公布|原始发布|明天|未来", question):
+        return replace(answer, status="refused", text=REFUSAL)
     try:
-        answer.context = resolve_dates(question, context)
+        if re.search("去掉|不计入|假如|假设|剔除|排除掉|不考虑|如果没有", question):
+            return replace(answer, status="refused", text="当前不支持假设情景重算。可以查询各指标的实际评分贡献。")
+        period = resolve_dates(question, context)
+        if data.synthetic and period.end > DEMO_END.isoformat():
+            return replace(answer, status="refused", text=f"演示数据仅到 {DEMO_END}。请调整日期或切换到本地缓存。")
+        if asks_for_prior_value(question):
+            period = replace(
+                period, start=str(prior_months(date.fromisoformat(period.start))), end=period.start
+            )
+        answer.context = period
     except (ValueError, OverflowError):
         return replace(answer, status="refused", text="请用 YYYY-MM-DD 指定有效日期，起始日应早于截止日。")
     ctx = answer.context
+    requested = mentioned(question)
+
     async def direct(name, **params):
         return getattr(data, name)(**params)
 
@@ -227,18 +262,20 @@ async def ask(data, question, context, mode="offline", *, transport=None, planne
                 named = explicit_focus(question)
                 if named and plan.action != "refuse":
                     plan.focus = named
-                if re.search("交易建议|衰退概率|当时发布|当时公布|原始发布", question):
-                    plan.action = "refuse"
+                if plan.action == "compare_periods" and asks_for_prior_value(question):
+                    plan.action = "get_snapshot"
             if transport or mode == "offline" or plan.action == "refuse":
-                await execute(answer, plan, transport or direct, data)
+                await execute(answer, plan, transport or direct, data, requested)
             else:
                 async with connect(data) as call:
-                    await execute(answer, plan, call, data)
+                    await execute(answer, plan, call, data, requested)
     except Exception as exc:
         # Fail closed at the external model/tool boundary, keep the UI usable.
         answer.status = "fallback"
         answer.records = []
         answer.trace.append({"error": type(exc).__name__})
         answer.text = "未能核对模型或工具结果，已停止生成。请使用页面上的日期对比和证据表。"
+    if answer.status != "ok":
+        answer.context = context
     answer.elapsed_ms = round(1000 * (perf_counter() - t0))
     return answer

@@ -1,59 +1,51 @@
-# ui/detail.py
-from pathlib import Path
-
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
 from cache.db import read_series
-from signals.base import SignalResult
-
-_NBER_COLOR = "rgba(180,180,180,0.3)"
-
-
-def _nber_bands(db_path: Path, start: str) -> list[tuple[str, str]]:
-    usrec = read_series(db_path, "USREC", start_date=start)
-    if usrec.empty:
-        return []
-    periods: list[tuple[str, str]] = []
-    in_rec, rec_start = False, ""
-    for idx, val in usrec.items():
-        if val == 1 and not in_rec:
-            in_rec, rec_start = True, str(idx.date())
-        elif val == 0 and in_rec:
-            in_rec = False
-            periods.append((rec_start, str(idx.date())))
-    if in_rec:
-        periods.append((rec_start, str(pd.Timestamp.today().date())))
-    return periods
+from signals import LEVELS, STATES
+import config
 
 
-def render_detail(
-    label: str,
-    series_name: str,
-    result: SignalResult,
-    db_path: Path,
-    start_date: str,
-    y_label: str = "",
-) -> None:
-    with st.expander(f"{result.emoji} {label}  —  {result.description}", expanded=False):
-        s = read_series(db_path, series_name, start_date=start_date)
-        if s.empty:
-            st.warning("暂无缓存数据。")
-            return
-
-        fig = go.Figure()
-        for r0, r1 in _nber_bands(db_path, start_date):
-            fig.add_vrect(x0=r0, x1=r1, fillcolor=_NBER_COLOR, line_width=0,
-                          annotation_text="衰退期", annotation_position="top left")
-
-        fig.add_trace(go.Scatter(x=s.index, y=s.values, mode="lines",
-                                 name=series_name, line={"width": 2}))
-        median = float(s.median())
-        fig.add_hline(y=median, line_dash="dot", line_color="gray",
-                      annotation_text=f"中位数: {median:.2f}",
-                      annotation_position="bottom right")
-        fig.update_layout(yaxis_title=y_label or series_name,
-                          margin={"l": 40, "r": 20, "t": 20, "b": 40},
-                          height=300, showlegend=False)
-        st.plotly_chart(fig, use_container_width=True)
+def render_detail(data, diff):
+    start, end = diff["start"], diff["end"]
+    old, new = data.rows(start), data.rows(end)
+    for key in [c["key"] for c in diff["changes"]] + list(diff["excluded"]):
+        a, b = old[key], new[key]
+        def brief(row):
+            if row.state != "ok":
+                return STATES[row.state]
+            return f"{row.raw:,.2f} {row.unit}"
+        with st.expander(f"{b.label}　 {brief(a)}　→　{brief(b)}"):
+            st.caption(f"{b.source}  /  {b.series}　·　{b.rule}　·　权重 {config.WEIGHTS[key]}")
+            for row in (a, b):
+                st.write(f"**{row.cutoff}**　{LEVELS[row.level]} · {row.detail}")
+                st.caption(f"观测日 {row.observed or '—'}　·　{row.id}")
+            if b.fetched:
+                st.caption("最近抓取 " + b.fetched)
+            since = str((pd.Timestamp(start) - pd.DateOffset(months=3)).date())
+            s = read_series(data.path, b.series, since, end)
+            if not s.empty:
+                fig = go.Figure(go.Scatter(x=s.index, y=s.values, name=b.label,
+                                           line=dict(color="#08776b", width=2.3)))
+                bands = read_series(data.path, "USREC", end_date=end)
+                left = None
+                for stamp, v in bands.items():
+                    if v and left is None:
+                        left = stamp
+                    if not v and left is not None:
+                        if stamp >= pd.Timestamp(since):
+                            fig.add_vrect(x0=max(left, pd.Timestamp(since)), x1=stamp,
+                                          fillcolor="#dce3eb", opacity=.5, line_width=0)
+                        left = None
+                if left is not None:
+                    fig.add_vrect(x0=max(left, pd.Timestamp(since)), x1=end,
+                                  fillcolor="#dce3eb", opacity=.5, line_width=0)
+                fig.add_vline(x=start, line_dash="dot", line_color="#a1b3bd")
+                fig.update_layout(height=210, margin=dict(l=5,r=15,t=5,b=5),
+                                  yaxis_title=b.unit, xaxis_range=[since, end])
+                st.plotly_chart(fig, width="stretch", key=f"chart_{key}",
+                                config={"displayModeBar":False})
+            if not data.synthetic:
+                st.link_button("打开数据源", "https://finance.yahoo.com/quote/%5EVIX/" if key=="equity"
+                               else "https://fred.stlouisfed.org/series/" + b.series)

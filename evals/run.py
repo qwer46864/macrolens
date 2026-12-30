@@ -32,10 +32,14 @@ async def evaluate(data, case, mode):
     async def unavailable(*args):
         raise RuntimeError("Injected model failure")
 
-    answer = await ask(data, case["question"], ctx,
-                       "injected" if fault == "model_error" else mode,
-                       transport=broken if fault else None,
-                       planner=unavailable if fault == "model_error" else None)
+    answer = await ask(
+        data,
+        case["question"],
+        ctx,
+        "injected" if fault == "model_error" else mode,
+        transport=broken if fault else None,
+        planner=unavailable if fault == "model_error" else None,
+    )
     calls = [row for row in answer.trace if "tool" in row]
     target = case["tool"]
     expected = "fallback" if fault else "refused" if target == "refuse" else "ok"
@@ -50,11 +54,21 @@ async def evaluate(data, case, mode):
         "forbidden": not any(f in answer.text for f in case["forbidden"]),
         "evidence": refs_ok and (bool(answer.records) == (expected == "ok")),
     }
-    return dict(id=case["id"], category=case["category"], passed=all(checks.values()),
-                failed=[k for k,v in checks.items() if not v], status=answer.status,
-                action=first, focus=answer.context.focus, tokens=answer.tokens,
-                ms=answer.elapsed_ms, references=len(answer.records),
-                expected_tool=target, fault=fault, trace=answer.trace)
+    return dict(
+        id=case["id"],
+        category=case["category"],
+        passed=all(checks.values()),
+        failed=[k for k, v in checks.items() if not v],
+        status=answer.status,
+        action=first,
+        focus=answer.context.focus,
+        tokens=answer.tokens,
+        ms=answer.elapsed_ms,
+        references=len(answer.records),
+        expected_tool=target,
+        fault=fault,
+        trace=answer.trace,
+    )
 
 
 async def run(mode):
@@ -64,21 +78,29 @@ async def run(mode):
             path = Path(td) / (key + ".db")
             demo.seed(path, sparse=key.startswith("sparse"))
             datasets[key] = Research(path, True)
-        cases = [json.loads(line) for line in (ROOT/"cases.jsonl").read_text().splitlines()]
+        cases = [json.loads(line) for line in (ROOT / "cases.jsonl").read_text().splitlines()]
         rows = []
         for case in cases:
             row = await evaluate(datasets[case["dataset"]], case, mode)
             rows.append(row)
             print(row["id"], row["action"], row["focus"], row["failed"], flush=True)
     normal = [r for r in rows if not r["fault"]]
-    return dict(mode=mode, model=LOCAL_MODEL if mode == "ollama" else None,
-                generated=datetime.now(timezone.utc).isoformat(), total=len(rows),
-                passed=sum(r["passed"] for r in rows),
-                regular_passed=sum(r["passed"] for r in normal), regular_total=len(normal),
-                injected=len(rows)-len(normal), median_ms=median(r["ms"] for r in normal),
-                correct_refusals=sum(r["status"] == "refused" and r["passed"] for r in normal),
-                tool_matches=sum(r["action"] == r["expected_tool"] for r in normal),
-                tokens=sum(r["tokens"] or 0 for r in rows), cases=rows)
+    return dict(
+        datasets={name: d.version for name, d in datasets.items()},
+        mode=mode,
+        model=LOCAL_MODEL if mode == "ollama" else None,
+        generated=datetime.now(timezone.utc).isoformat(),
+        total=len(rows),
+        passed=sum(r["passed"] for r in rows),
+        regular_passed=sum(r["passed"] for r in normal),
+        regular_total=len(normal),
+        injected=len(rows) - len(normal),
+        median_ms=median(r["ms"] for r in normal),
+        correct_refusals=sum(r["status"] == "refused" and r["passed"] for r in normal),
+        tool_matches=sum(r["action"] == r["expected_tool"] for r in normal),
+        tokens=sum(r["tokens"] or 0 for r in rows),
+        cases=rows,
+    )
 
 
 if __name__ == "__main__":
@@ -86,7 +108,8 @@ if __name__ == "__main__":
     parser.add_argument("--ollama", action="store_true")
     mode = "ollama" if parser.parse_args().ollama else "offline"
     report = asyncio.run(run(mode))
-    out = ROOT/"reports"/(mode + ".json")
+    out = ROOT / "local" / (mode + ".json")
+    out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     print(report["passed"], "/", report["total"])
     if report["passed"] != report["total"]:

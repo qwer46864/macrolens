@@ -1,3 +1,5 @@
+> Historical design for recession-dashboard. For MacroLens, use the [current guide](../../../README.md).
+
 # Recession Dashboard — Design Spec
 **Date:** 2026-05-16  
 **Status:** Approved

@@ -1,4 +1,5 @@
 """All scoring lives here. Both endpoints use exactly the same denominator."""
+import json
 from dataclasses import asdict
 from datetime import date
 from functools import lru_cache
@@ -31,12 +32,16 @@ def summarize(left, right):
     for k in keys:
         a, b = left[k], right[k]
         points = 50 * config.WEIGHTS[k] * (b.level - a.level) / weight if allowed else None
-        changes.append(dict(key=k, raw_delta=b.raw - a.raw, points=points,
-                            evidence=[a.id, b.id]))
+        changes.append(dict(key=k, raw_delta=b.raw - a.raw, points=points, evidence=[a.id, b.id]))
     changes.sort(key=lambda item: -abs(item["points"] or 0))
-    return dict(coverage=coverage, before=before, after=after,
-                delta=after - before if allowed else None, changes=changes,
-                excluded={k: [left[k].state, right[k].state] for k in config.SERIES if k not in keys})
+    return dict(
+        coverage=coverage,
+        before=before,
+        after=after,
+        delta=after - before if allowed else None,
+        changes=changes,
+        excluded={k: [left[k].state, right[k].state] for k in config.SERIES if k not in keys},
+    )
 
 
 class Research:
@@ -45,24 +50,48 @@ class Research:
     def __init__(self, path: Path, synthetic: bool):
         self.path = path
         self.synthetic = synthetic
-        self.version = sha256(path.read_bytes() + config.RULE_VERSION.encode()).hexdigest()[:12]
+        # Bind evidence to both the data and the policy used to interpret it.
+        policy = dict(
+            version=config.RULE_VERSION,
+            synthetic=synthetic,
+            series=config.SERIES,
+            weights=config.WEIGHTS,
+            thresholds=config.THRESHOLDS,
+            max_age=config.MAX_AGE,
+            minimum=config.MIN_COVERAGE,
+        )
+        digest = sha256(json.dumps(policy, sort_keys=True).encode())
+        with path.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+        self.version = digest.hexdigest()[:12]
         self.rows = lru_cache(maxsize=32)(self._read)
 
     def _read(self, cutoff):
-        return compute_all(self.path, date.fromisoformat(cutoff),
-                           synthetic=self.synthetic, version=self.version)
+        return compute_all(
+            self.path, date.fromisoformat(cutoff), synthetic=self.synthetic, version=self.version
+        )
 
     def get_snapshot(self, cutoff: str):
         rows = self.rows(cutoff)
         summary = summarize(rows, rows)
-        return dict(version=self.version, cutoff=cutoff, score=summary["after"],
-                    coverage=summary["coverage"], rows={k: asdict(v) for k, v in rows.items()})
+        return dict(
+            version=self.version,
+            cutoff=cutoff,
+            score=summary["after"],
+            coverage=summary["coverage"],
+            rows={k: asdict(v) for k, v in rows.items()},
+        )
 
     def compare_periods(self, start: str, end: str):
         if date.fromisoformat(start) >= date.fromisoformat(end):
             raise ValueError("起始日期应早于截止日期")
-        return dict(version=self.version, start=start, end=end,
-                    **summarize(self.rows(start), self.rows(end)))
+        return dict(
+            version=self.version,
+            start=start,
+            end=end,
+            **summarize(self.rows(start), self.rows(end))
+        )
 
     def get_evidence(self, evidence_ids: list[str]):
         if not 1 <= len(evidence_ids) <= 12:
