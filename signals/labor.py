@@ -8,7 +8,7 @@ from signals.base import SignalResult
 def compute(db_path: Path) -> SignalResult:
     s = read_series(db_path, "ICSA")
     if len(s) < 56:
-        return SignalResult(-1, float("nan"), "Labor Market", "Insufficient data")
+        return SignalResult(-1, float("nan"), "劳动力市场", "数据不足")
     ma4 = s.rolling(4).mean().dropna()
     current_ma = float(ma4.iloc[-1])
     yoy_ref = float(ma4.iloc[-53]) if len(ma4) > 52 else float(ma4.iloc[0])
@@ -20,5 +20,5 @@ def compute(db_path: Path) -> SignalResult:
         status = 1
     else:
         status = 0
-    return SignalResult(status, current_ma, "Labor Market",
-                        f"4w MA: {current_ma:,.0f}  YoY: {yoy_pct:+.1f}%")
+    return SignalResult(status, current_ma, "劳动力市场",
+                        f"4周均值: {current_ma:,.0f}  同比: {yoy_pct:+.1f}%")

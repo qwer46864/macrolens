@@ -8,7 +8,7 @@ from signals.base import SignalResult
 def compute(db_path: Path) -> SignalResult:
     s = read_series(db_path, "M2SL")
     if len(s) < 13:
-        return SignalResult(-1, float("nan"), "Liquidity (M2)", "Insufficient data")
+        return SignalResult(-1, float("nan"), "流动性（M2）", "数据不足")
     current = float(s.iloc[-1])
     yoy_ref = float(s.iloc[-13])
     yoy_pct = (current - yoy_ref) / yoy_ref * 100
@@ -19,5 +19,5 @@ def compute(db_path: Path) -> SignalResult:
         status = 1
     else:
         status = 0
-    return SignalResult(status, current, "Liquidity (M2)",
-                        f"M2: {current:,.0f}B  YoY: {yoy_pct:+.1f}%")
+    return SignalResult(status, current, "流动性（M2）",
+                        f"M2: {current:,.0f}亿  同比: {yoy_pct:+.1f}%")

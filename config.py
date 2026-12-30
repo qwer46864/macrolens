@@ -7,6 +7,7 @@ load_dotenv()
 ROOT_DIR = Path(__file__).parent
 DB_PATH = ROOT_DIR / "cache" / "data.db"
 FRED_API_KEY: str = os.environ.get("FRED_API_KEY", "")
+OPENAI_API_KEY: str = os.environ.get("OPENAI_API_KEY", "")
 LOOKBACK_YEARS = 10
 INCREMENTAL_DAYS = 30
 UPDATE_HOUR = 8

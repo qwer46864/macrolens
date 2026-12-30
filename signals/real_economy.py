@@ -8,7 +8,7 @@ from signals.base import SignalResult
 def compute(db_path: Path) -> SignalResult:
     s = read_series(db_path, "MANEMP")
     if len(s) < 3:
-        return SignalResult(-1, float("nan"), "Real Economy", "Insufficient data")
+        return SignalResult(-1, float("nan"), "实体经济", "数据不足")
     mom = s.pct_change() * 100
     last2 = [float(v) for v in mom.iloc[-2:]]
     current = float(s.iloc[-1])
@@ -19,5 +19,5 @@ def compute(db_path: Path) -> SignalResult:
         status = 1
     else:
         status = 0
-    return SignalResult(status, current, "Real Economy",
-                        f"Mfg emp: {current:,.0f}k  MoM: {last2[-1]:+.2f}%")
+    return SignalResult(status, current, "实体经济",
+                        f"制造业就业: {current:,.0f}k  环比: {last2[-1]:+.2f}%")

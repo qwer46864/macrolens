@@ -4,13 +4,13 @@ import config
 from signals.base import SignalResult
 
 _LABELS = {
-    "yield_curve":  "Yield Curve",
-    "labor":        "Labor",
-    "credit":       "Credit",
-    "liquidity":    "Liquidity",
-    "real_economy": "Real Economy",
-    "leading":      "Leading",
-    "equity":       "Equity",
+    "yield_curve":  "收益率曲线",
+    "labor":        "劳动力市场",
+    "credit":       "信用利差",
+    "liquidity":    "流动性",
+    "real_economy": "实体经济",
+    "leading":      "领先指标",
+    "equity":       "股市波动率",
 }
 
 
@@ -22,7 +22,7 @@ def render_overview(results: dict[str, SignalResult], prob: float) -> None:
     else:
         color, emoji = "green", "🟢"
 
-    st.markdown(f"## {emoji} Recession Probability: **:{color}[{prob:.0f}%]**")
+    st.markdown(f"## {emoji} 衰退概率：**:{color}[{prob:.0f}%]**")
     st.progress(int(prob))
     st.divider()
 
