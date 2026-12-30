@@ -12,3 +12,21 @@ class SignalResult:
     @property
     def emoji(self) -> str:
         return {-1: "🔘", 0: "🟢", 1: "🟡", 2: "🔴"}.get(self.status, "🔘")
+
+
+@dataclass(frozen=True)
+class Evidence:
+    id: str
+    key: str
+    series: str
+    label: str
+    unit: str
+    source: str
+    cutoff: str
+    observed: str | None
+    fetched: str | None
+    raw: float | None
+    state: str
+    level: int | None
+    detail: str
+    rule: str

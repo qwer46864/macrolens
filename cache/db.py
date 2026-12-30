@@ -29,7 +29,7 @@ def init_db(db_path: Path) -> None:
     conn.close()
 
 
-def upsert_series(db_path: Path, name: str, s: pd.Series) -> None:
+def upsert_series(db_path: Path, name: str, s: pd.Series, *, fetched: str | None = None) -> None:
     rows = [
         (name, idx.strftime("%Y-%m-%d"), float(val))
         for idx, val in s.items()
@@ -42,24 +42,24 @@ def upsert_series(db_path: Path, name: str, s: pd.Series) -> None:
     )
     conn.execute(
         "INSERT OR REPLACE INTO metadata (name, last_updated) VALUES (?, ?)",
-        (name, datetime.now(timezone.utc).isoformat()),
+        (name, fetched or datetime.now(timezone.utc).isoformat()),
     )
     conn.commit()
     conn.close()
 
 
-def read_series(db_path: Path, name: str, start_date: Optional[str] = None) -> pd.Series:
+def read_series(db_path: Path, name: str, start_date: Optional[str] = None,
+                end_date: Optional[str] = None) -> pd.Series:
     conn = sqlite3.connect(str(db_path))
+    query = "SELECT date, value FROM series WHERE name=?"
+    params = [name]
     if start_date:
-        rows = conn.execute(
-            "SELECT date, value FROM series WHERE name=? AND date>=? ORDER BY date",
-            (name, start_date),
-        ).fetchall()
-    else:
-        rows = conn.execute(
-            "SELECT date, value FROM series WHERE name=? ORDER BY date",
-            (name,),
-        ).fetchall()
+        query += " AND date>=?"
+        params.append(start_date)
+    if end_date:
+        query += " AND date<=?"
+        params.append(end_date)
+    rows = conn.execute(query + " ORDER BY date", params).fetchall()
     conn.close()
     if not rows:
         return pd.Series(dtype=float, name=name)

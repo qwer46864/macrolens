@@ -6,9 +6,12 @@ from signals.base import SignalResult
 
 
 def compute(db_path: Path) -> SignalResult:
-    s = read_series(db_path, "T10Y2Y")
+    return calculate(read_series(db_path, config.SERIES["yield_curve"][0]))
+
+
+def calculate(s) -> SignalResult:
     if s.empty:
-        return SignalResult(-1, float("nan"), "Yield Curve", "No data")
+        return SignalResult(-1, float("nan"), "收益率曲线", "暂无数据")
     current = float(s.iloc[-1])
     streak = 0
     for v in reversed(s.values.tolist()):
@@ -24,5 +27,5 @@ def compute(db_path: Path) -> SignalResult:
         status = 1
     else:
         status = 0
-    return SignalResult(status, current, "Yield Curve",
-                        f"Spread: {current:+.2f}%  Inversion: {streak_weeks:.1f}w")
+    return SignalResult(status, current, "收益率曲线",
+                        f"利差: {current:+.2f} 个百分点  倒挂: {streak_weeks:.1f}周")

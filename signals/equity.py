@@ -6,9 +6,12 @@ from signals.base import SignalResult
 
 
 def compute(db_path: Path) -> SignalResult:
-    s = read_series(db_path, "^VIX")
+    return calculate(read_series(db_path, config.SERIES["equity"][0]))
+
+
+def calculate(s) -> SignalResult:
     if s.empty:
-        return SignalResult(-1, float("nan"), "Equity / VIX", "No data")
+        return SignalResult(-1, float("nan"), "股市波动率（VIX）", "暂无数据")
     current = float(s.iloc[-1])
     t = config.THRESHOLDS["equity"]
     red_streak = 0
@@ -24,5 +27,5 @@ def compute(db_path: Path) -> SignalResult:
         status = 1
     else:
         status = 0
-    return SignalResult(status, current, "Equity / VIX",
-                        f"VIX: {current:.1f}  Red streak: {red_streak}d")
+    return SignalResult(status, current, "股市波动率（VIX）",
+                        f"VIX: {current:.1f}  高位连续: {red_streak}天")
