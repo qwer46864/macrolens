@@ -6,7 +6,10 @@ from signals.base import SignalResult
 
 
 def compute(db_path: Path) -> SignalResult:
-    s = read_series(db_path, "MANEMP")
+    return calculate(read_series(db_path, config.SERIES["real_economy"][0]))
+
+
+def calculate(s) -> SignalResult:
     if len(s) < 3:
         return SignalResult(-1, float("nan"), "实体经济", "数据不足")
     mom = s.pct_change() * 100

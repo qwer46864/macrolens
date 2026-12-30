@@ -6,7 +6,10 @@ from signals.base import SignalResult
 
 
 def compute(db_path: Path) -> SignalResult:
-    s = read_series(db_path, "^VIX")
+    return calculate(read_series(db_path, config.SERIES["equity"][0]))
+
+
+def calculate(s) -> SignalResult:
     if s.empty:
         return SignalResult(-1, float("nan"), "股市波动率（VIX）", "暂无数据")
     current = float(s.iloc[-1])

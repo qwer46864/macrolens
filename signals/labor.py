@@ -6,7 +6,10 @@ from signals.base import SignalResult
 
 
 def compute(db_path: Path) -> SignalResult:
-    s = read_series(db_path, "ICSA")
+    return calculate(read_series(db_path, config.SERIES["labor"][0]))
+
+
+def calculate(s) -> SignalResult:
     if len(s) < 56:
         return SignalResult(-1, float("nan"), "劳动力市场", "数据不足")
     ma4 = s.rolling(4).mean().dropna()
