@@ -2,13 +2,22 @@
 
 **An evidence-backed macro dashboard with a local AI assistant.**
 
-Why did the score rise by **22.22 points**? In the included example, a wider credit spread adds 15.87 points and VIX adds 6.35. Switch to the stale-data scenario and MacroLens withholds the comparison, showing you exactly which observations failed.
+Why did the score rise by **22.22 points**? What happens if the two signals behind that increase go stale?
 
 Compare six US macro signals, inspect the calculations and export a CSV with both observation dates. The interface and questions are in Chinese. The default demo runs locally without a model or API key.
 
 [中文说明](README_ZH.md) · [90-second walkthrough with Chinese captions](docs/MacroLens-demo.mp4) · [Evaluation notes](docs/evaluation.md) · [Release notes](docs/release-v0.1.md) · [MIT](LICENSE)
 
 ![Chinese dashboard showing a 22.22 point increase on synthetic data](docs/dashboard.png)
+
+## Check the numbers on GitHub
+
+Open either CSV to compare March 31 and June 30, 2025. Both use synthetic data.
+
+| Sample CSV | Weight covered on both dates | What to look for |
+| --- | ---: | --- |
+| [Complete data](docs/demo-complete.csv) | 100% | In `贡献分` (points), the credit spread adds 15.87 and VIX adds 6.35. M2 rises but stays in the same scoring band, adding 0. |
+| [Stale data](docs/demo-stale.csv) | 71.43% | The latest credit spread and VIX readings are from June 10. Coverage falls below 80%, so both totals and all point contributions are blank. |
 
 ## Try it locally
 
